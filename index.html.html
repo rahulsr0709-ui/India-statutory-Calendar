@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Statutory Filing Calendar</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { color: var(--muted); font-size: 0.875rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 500; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    main { max-width: 1200px; margin: 20px auto; padding: 0 16px 40px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      gap: 1px;
+    }
+    .dow {
+      background: #f1f5f9;
+      padding: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--muted);
+    }
+    .day {
+      background: var(--surface);
+      min-height: 112px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .day.muted { background: #f8fafc; color: #94a3b8; }
+    .day-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
+    .add-mini {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 4px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .add-mini:hover { color: var(--accent); }
+    .pill {
+      font-size: 0.74rem;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: #eef2ff;
+      color: #1e293b;
+      border-left: 3px solid var(--accent);
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    /* Status colours */
+    .pill.pending  { background: #eef2ff; border-left-color: #6366f1; }
+    .pill.progress { background: #fef9c3; border-left-color: #ca8a04; color: #713f12; }
+    .pill.ontime   { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
+    .pill.late     { background: #fee2e2; border-left-color: #dc2626; color: #7f1d1d; }
+    .badge { display: inline-block; font-size: 0.76rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .badge.pending  { background: #eef2ff; color: #3730a3; }
+    .badge.progress { background: #fef9c3; color: #713f12; }
+    .badge.ontime   { background: #dcfce7; color: #14532d; }
+    .badge.late     { background: #fee2e2; color: #7f1d1d; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .day.today { box-shadow: inset 0 0 0 2px var(--accent); }
+    .day.weekend { background: #f1f5f9; }
+    .day.holiday { background: #fff7ed; }
+    .hol-label { font-size: 0.7rem; color: #9a3412; background: #ffedd5; border-radius: 4px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hint { font-size: 0.78rem; color: var(--warn); margin-top: -4px; }
+    .hol-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .hol-row:last-child { border-bottom: none; }
+    .hol-row button { padding: 2px 8px; }
+    .occ-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #f8fafc; display: grid; gap: 10px; }
+    .occ-box h3 { margin: 0; font-size: 0.9rem; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.9rem; }
+    th { background: #f8fafc; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    dialog {
+      max-height: 92vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 480px;
+      width: calc(100% - 24px);
+    }
+    .form-grid { display: grid; gap: 10px; }
+    label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 500; }
+    .dialog-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>India Statutory Filing Calendar</h1>
+      <div class="sub">GST · TDS · Income Tax · MCA/ROC · PF/ESI — Free GitHub Pages Edition</div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btnAdd">+ Add Filing</button>
+      <button id="btnHolidays">Holidays</button>
+      <button id="btnView">List View</button>
+      <button id="btnExportJson">Export JSON</button>
+      <button id="btnExportCsv">Export CSV</button>
+      <button id="btnExportIcs">Export .ICS</button>
+      <button id="btnImport">Import JSON</button>
+      <button class="danger" id="btnReset">Reset Defaults</button>
+      <input type="file" id="importFile" accept=".json" class="hidden" />
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" id="kpis"></section>
+
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="prevMonth">&larr;</button>
+        <strong id="monthLabel" style="min-width:160px;text-align:center;"></strong>
+        <button id="nextMonth">&rarr;</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="searchInput" placeholder="Search filings or owner..." />
+        <select id="categoryFilter"><option value="">All Categories</option></select>
+        <select id="statusFilter">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="progress">In Progress</option>
+          <option value="ontime">Filed on time</option>
+          <option value="late">Filed late</option>
+          <option value="overdue">Overdue (not filed)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i style="background:#c7d2fe"></i> Due / Pending</span>
+      <span><i style="background:#fde047"></i> In Progress</span>
+      <span><i style="background:#86efac"></i> Filed on or before due date</span>
+      <span><i style="background:#fca5a5"></i> Filed after due date</span>
+      <span><i style="background:#cbd5e1"></i> Weekend</span>
+      <span><i style="background:#fdba74"></i> Company holiday</span>
+      <span>⚠ = overdue &amp; not filed</span>
+    </div>
+
+    <section id="calendarView"></section>
+    <section id="tableView" class="hidden"></section>
+  </main>
+
+  <dialog id="filingDialog">
+    <form method="dialog" id="filingForm" class="form-grid">
+      <h2 id="dialogTitle" style="margin:0;font-size:1.1rem;">Add Filing</h2>
+      <input type="hidden" id="filingId" />
+      <label>Title <input id="fTitle" required placeholder="e.g., GSTR-3B" /></label>
+      <label>Category
+        <input id="fCategory" list="categoryList" required placeholder="GST, TDS, MCA/ROC, PF/ESI..." />
+        <datalist id="categoryList"></datalist>
+      </label>
+      <label>Frequency
+        <select id="fFreq">
+          <option value="once">One-time</option>
+          <option value="monthly">Monthly</option>
+          <option value="quarterly">Quarterly (every 3 months)</option>
+          <option value="halfyearly">Half-yearly (every 6 months)</option>
+          <option value="yearly">Yearly</option>
+          <option value="custom">Custom (every N months)</option>
+        </select>
+      </label>
+      <label id="intervalWrap" class="hidden">Repeat every (months) <input type="number" id="fInterval" min="1" max="60" value="1" /></label>
+      <div class="row2">
+        <label>First Due Date <input type="date" id="fDueDate" required /></label>
+        <label id="endWrap">Repeat until (optional) <input type="date" id="fEndDate" /></label>
+      </div>
+      <div id="dueHint" class="hint hidden"></div>
+      <label>Owner <input id="fOwner" placeholder="e.g., Finance Team" /></label>
+      <label>Notes <textarea id="fNotes" rows="2"></textarea></label>
+
+      <div class="occ-box" id="occBox">
+        <h3 id="occTitle">This due date</h3>
+        <input type="hidden" id="occKey" />
+        <div class="row2">
+          <label>Status
+            <select id="fStatus">
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Filed">Filed</option>
+            </select>
+          </label>
+          <label id="filedWrap" class="hidden">Filed on <input type="date" id="fFiledDate" /></label>
+        </div>
+        <label>Extended due date (if govt. extended — optional) <input type="date" id="fExtended" /></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="danger hidden" id="btnDelete">Delete all</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" id="btnCancel">Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="holidayDialog" style="max-width:560px">
+    <div class="form-grid">
+      <h2 style="margin:0;font-size:1.1rem;">Working Days &amp; Company Holidays</h2>
+      <div class="sub">Working week is Monday to Friday. Load your company's holiday list from a CSV or JSON file, or add dates one by one.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+        <input type="checkbox" id="optAdjust" style="width:auto;" />
+        Move due dates falling on a weekend or holiday back to the previous working day
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="primary" id="btnLoadHol">Load holiday calendar (CSV / JSON)</button>
+        <button type="button" id="btnHolTemplate">Download template</button>
+        <button type="button" id="btnHolExport">Export</button>
+        <button type="button" class="danger" id="btnHolClear">Clear all</button>
+        <input type="file" id="holFile" accept=".csv,.json,.txt" class="hidden" />
+      </div>
+      <div style="display:grid;grid-template-columns:150px 1fr auto;gap:8px;">
+        <input type="date" id="holDate" />
+        <input id="holName" placeholder="Holiday name, e.g., Diwali" />
+        <button type="button" id="btnHolAdd">Add</button>
+      </div>
+      <div id="holList" style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:8px;"></div>
+      <div class="dialog-actions"><button type="button" id="btnHolClose" style="margin-left:auto;">Close</button></div>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "india_statutory_calendar_v2";
+    const OLD_KEY = "india_statutory_calendar_v1";
+    const HOL_KEY = "india_statutory_holidays_v1";
+    const SET_KEY = "india_statutory_settings_v1";
+
+    /* ---- Data model ----------------------------------------------------
+       One record = one recurring obligation ("series").
+       frequency : once | monthly | quarterly | halfyearly | yearly | custom
+       interval  : months between due dates (only used for "custom")
+       dueDate   : FIRST due date (later ones are generated from it)
+       endDate   : optional last date
+       occ       : { "<scheduled due date>": { status, filedDate, extendedTo } }
+       ------------------------------------------------------------------- */
+    const FREQ_MONTHS = { once: 0, monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
+    const FREQ_LABEL = { once: "One-time", monthly: "Monthly", quarterly: "Quarterly", halfyearly: "Half-yearly", yearly: "Yearly", custom: "Custom" };
+
+    const mk = (id, title, category, frequency, dueDate, owner, notes, occ = {}, extra = {}) =>
+      ({ id, title, category, frequency, interval: 1, dueDate, endDate: "", owner, notes, occ, ...extra });
+
+    const DEFAULTS = [
+      mk("1", "PF & ESI Challan Deposit", "PF/ESI", "monthly", "2026-04-15", "HR/Payroll", "Previous month wages",
+         { "2026-12-15": { status: "Filed", filedDate: "2026-12-14" } }),
+      mk("2", "GSTR-3B", "GST", "monthly", "2026-04-20", "Tax Lead", "Monthly summary return",
+         { "2026-12-20": { status: "In Progress" } }),
+      mk("3", "GSTR-1", "GST", "monthly", "2026-04-11", "Accounts", "Outward supplies",
+         { "2026-12-11": { status: "Filed", filedDate: "2026-12-12" } }),
+      mk("4", "TDS Deposit", "TDS", "monthly", "2026-04-07", "Finance", "Challan 281",
+         { "2026-12-07": { status: "Filed", filedDate: "2026-12-06" } }),
+      mk("5", "Advance Tax", "Income Tax", "quarterly", "2026-06-15", "Finance", "15 Jun / 15 Sep / 15 Dec / 15 Mar",
+         { "2026-12-15": { status: "Filed", filedDate: "2026-12-15" } }),
+      mk("6", "AOC-4 / Annual MCA Check", "MCA/ROC", "yearly", "2026-11-30", "CS", "Verify extension notice",
+         { "2026-11-30": { status: "Pending", extendedTo: "2026-12-30" } })
+    ];
+
+    /* ---- Date helpers (local time; never toISOString, it shifts IST dates) ---- */
+    const pad = (n) => String(n).padStart(2, "0");
+    const toISO = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+    const todayISO = () => { const t = new Date(); return toISO(t.getFullYear(), t.getMonth(), t.getDate()); };
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
+
+    function stepMonths(f) {
+      return f.frequency === "custom" ? Math.max(1, parseInt(f.interval, 10) || 1) : (FREQ_MONTHS[f.frequency] ?? 0);
+    }
+
+    /* All scheduled due dates of a filing between rangeStart..rangeEnd (ISO, inclusive) */
+    function scheduledDates(f, rangeStart, rangeEnd) {
+      const out = [];
+      const step = stepMonths(f);
+      if (!f.dueDate) return out;
+      if (!step) {
+        if (f.dueDate >= rangeStart && f.dueDate <= rangeEnd) out.push(f.dueDate);
+        return out;
+      }
+      const [ay, am, ad] = f.dueDate.split("-").map(Number);
+      for (let k = 0; k < 2000; k++) {
+        const total = (am - 1) + k * step;
+        const y = ay + Math.floor(total / 12), m = total % 12;
+        const dim = new Date(y, m + 1, 0).getDate();          // e.g. 31st -> 28/30 in short months
+        const iso = toISO(y, m, Math.min(ad, dim));
+        if (iso > rangeEnd) break;
+        if (f.endDate && iso > f.endDate) break;
+        if (iso >= rangeStart) out.push(iso);
+      }
+      return out;
+    }
+
+    /* Expand all filings into dated occurrences that land in a given month */
+    function occurrencesForMonth(items, y, m) {
+      const monthStart = toISO(y, m, 1);
+      const monthEnd = toISO(y, m, new Date(y, m + 1, 0).getDate());
+      const back = new Date(y, m - 6, 1);
+      const winStart = toISO(back.getFullYear(), back.getMonth(), 1); // look back 6 months for extended dates
+      const winEnd = addDays(monthEnd, 10); // a due date in the next month can be pulled back into this one
+      const list = [];
+      items.forEach((f) => {
+        scheduledDates(f, winStart, winEnd).forEach((key) => {
+          const rec = (f.occ && f.occ[key]) || {};
+          const due = rec.extendedTo || adjustDue(key);
+          if (due >= monthStart && due <= monthEnd) {
+            list.push({ f, key, due, adjusted: !rec.extendedTo && due !== key, rec: { status: rec.status || "Pending", filedDate: rec.filedDate || "", extendedTo: rec.extendedTo || "" } });
+          }
+        });
+      });
+      return list.sort((a, b) => a.due.localeCompare(b.due) || a.f.title.localeCompare(b.f.title));
+    }
+
+    /* pending | progress | ontime | late | overdue  */
+    function kindOf(o) {
+      const s = o.rec.status;
+      if (s === "Filed") return o.rec.filedDate && o.rec.filedDate > o.due ? "late" : "ontime";
+      if (s === "In Progress") return "progress";
+      return o.due < todayISO() ? "overdue" : "pending";
+    }
+    const isOverdueOpen = (o) => o.rec.status !== "Filed" && o.due < todayISO();
+    const cssClass = (k) => (k === "overdue" ? "pending" : k);
+    const kindLabel = (o) => {
+      const k = kindOf(o);
+      return { pending: "Pending", progress: "In Progress", ontime: "Filed on time", late: `Filed late (${fmt(o.rec.filedDate)})`, overdue: "Pending – overdue" }[k];
+    };
+
+    /* ---- Storage + migration from v1 ---- */
+    function migrate(r) {
+      if (r.frequency) return r;
+      const n = mk(r.id, r.title, r.category, "once", r.originalDate || r.dueDate, r.owner || "", r.notes || "");
+      const rec = { status: r.status || "Pending" };
+      if (r.originalDate && r.originalDate !== r.dueDate) rec.extendedTo = r.dueDate;
+      n.occ[n.dueDate] = rec;
+      return n;
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw).map(migrate);
+        const old = localStorage.getItem(OLD_KEY);
+        if (old) return JSON.parse(old).map(migrate);
+      } catch (_) {}
+      return structuredClone(DEFAULTS);
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    let state = loadState();
+
+    /* ---- Working days & holidays ---- */
+    function loadJSON(key, fallback) { try { const r = localStorage.getItem(key); if (r) return JSON.parse(r); } catch (_) {} return fallback; }
+    let holidays = loadJSON(HOL_KEY, []);          // [{ date: "YYYY-MM-DD", name }]
+    let settings = loadJSON(SET_KEY, { adjust: true });
+    let holMap = new Map();
+    function rebuildHolidays() {
+      holidays = holidays.filter((h, i, a) => h.date && a.findIndex((x) => x.date === h.date) === i).sort((a, b) => a.date.localeCompare(b.date));
+      holMap = new Map(holidays.map((h) => [h.date, h.name || "Holiday"]));
+    }
+    rebuildHolidays();
+    const saveHolidays = () => localStorage.setItem(HOL_KEY, JSON.stringify(holidays));
+    const saveSettings = () => localStorage.setItem(SET_KEY, JSON.stringify(settings));
+
+    function addDays(iso, n) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const t = new Date(y, m - 1, d + n);
+      return toISO(t.getFullYear(), t.getMonth(), t.getDate());
+    }
+    const isWeekend = (iso) => { const g = new Date(iso + "T00:00:00").getDay(); return g === 0 || g === 6; };
+    const isNonWorking = (iso) => isWeekend(iso) || holMap.has(iso);
+    /* Sat/Sun/holiday -> previous working day (Sat & Sun both land on Friday) */
+    function adjustDue(iso) {
+      if (!settings.adjust) return iso;
+      let d = iso;
+      for (let i = 0; i < 31 && isNonWorking(d); i++) d = addDays(d, -1);
+      return d;
+    }
+
+    let current = new Date(2026, 11, 1); // Dec 2026
+    let viewMode = "calendar";
+
+    const $ = (id) => document.getElementById(id);
+    const dialog = $("filingDialog");
+
+    /* ---- Filtering ---- */
+    function filteredOccurrences() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const cat = $("categoryFilter").value;
+      const st = $("statusFilter").value;
+      return occurrencesForMonth(state, current.getFullYear(), current.getMonth()).filter((o) =>
+        (!cat || o.f.category === cat) &&
+        (!st || kindOf(o) === st) &&
+        (!q || `${o.f.title} ${o.f.category} ${o.f.owner} ${o.f.notes}`.toLowerCase().includes(q))
+      );
+    }
+
+    function renderFilters() {
+      const cats = [...new Set(state.map((f) => f.category).filter(Boolean))].sort();
+      const cur = $("categoryFilter").value;
+      $("categoryFilter").innerHTML = `<option value="">All Categories</option>` + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      $("categoryFilter").value = cats.includes(cur) ? cur : "";
+      $("categoryList").innerHTML = cats.map((c) => `<option value="${esc(c)}">`).join("");
+    }
+
+    function renderKpis(occs) {
+      const c = { total: occs.length, progress: 0, ontime: 0, late: 0, overdue: 0 };
+      occs.forEach((o) => { const k = kindOf(o); if (c[k] !== undefined) c[k]++; });
+      $("kpis").innerHTML = `
+        <div class="card"><div class="kpi-label">Due this month</div><div class="kpi-val">${c.total}</div></div>
+        <div class="card"><div class="kpi-label">In Progress</div><div class="kpi-val" style="color:#ca8a04">${c.progress}</div></div>
+        <div class="card"><div class="kpi-label">Filed on time</div><div class="kpi-val" style="color:#16a34a">${c.ontime}</div></div>
+        <div class="card"><div class="kpi-label">Filed late</div><div class="kpi-val" style="color:#dc2626">${c.late}</div></div>
+        <div class="card"><div class="kpi-label">Overdue, not filed</div><div class="kpi-val" style="color:#b45309">${c.overdue}</div></div>
+      `;
+    }
+
+    function renderCalendar(occs) {
+      const y = current.getFullYear(), m = current.getMonth();
+      $("monthLabel").textContent = current.toLocaleString("en-IN", { month: "long", year: "numeric" });
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const dows = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const today = todayISO();
+      let html = `<div class="cal-grid">` + dows.map((d) => `<div class="dow">${d}</div>`).join("");
+
+      for (let i = 0; i < firstDay; i++) html += `<div class="day muted"></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = toISO(y, m, day);
+        const dayItems = occs.filter((o) => o.due === iso);
+        const hname = holMap.get(iso);
+        const dayCls = `${iso === today ? "today" : ""} ${hname ? "holiday" : isWeekend(iso) ? "weekend" : ""}`;
+        html += `<div class="day ${dayCls}">
+          <div class="day-top"><span>${day}</span><button class="add-mini" title="Add filing on ${iso}" data-date="${iso}">+</button></div>
+          ${hname ? `<div class="hol-label" title="${esc(hname)}">${esc(hname)}</div>` : ""}
+          ${dayItems.map((o) => {
+            const k = kindOf(o);
+            const mark = k === "ontime" || k === "late" ? "✓ " : isOverdueOpen(o) ? "⚠ " : "";
+            const tip = `${o.f.title} (${o.f.category}) – ${FREQ_LABEL[o.f.frequency]} – ${kindLabel(o)}${o.adjusted ? ` – moved from ${fmt(o.key)} (non-working day)` : ""}`;
+            return `<div class="pill ${cssClass(k)}" data-id="${esc(o.f.id)}" data-key="${o.key}" title="${esc(tip)}">${mark}${esc(o.f.title)}</div>`;
+          }).join("")}
+        </div>`;
+      }
+      html += `</div>`;
+      $("calendarView").innerHTML = html;
+
+      $("calendarView").querySelectorAll(".add-mini").forEach((b) =>
+        b.addEventListener("click", () => openModal(null, b.dataset.date))
+      );
+      $("calendarView").querySelectorAll(".pill").forEach((p) =>
+        p.addEventListener("click", () => openModal(state.find((x) => x.id === p.dataset.id), "", p.dataset.key))
+      );
+    }
+
+    function renderTable(occs) {
+      $("tableView").innerHTML = `
+        <table>
+          <thead><tr><th>Due Date</th><th>Filing</th><th>Frequency</th><th>Category</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>${occs.length ? occs.map((o) => {
+            const k = kindOf(o);
+            return `
+            <tr>
+              <td>${fmt(o.due)}${o.rec.extendedTo ? ` <small>(was ${fmt(o.key)})</small>` : o.adjusted ? ` <small>(moved from ${fmt(o.key)})</small>` : ""}</td>
+              <td><strong>${esc(o.f.title)}</strong></td>
+              <td>${FREQ_LABEL[o.f.frequency]}</td>
+              <td>${esc(o.f.category)}</td>
+              <td>${esc(o.f.owner) || "-"}</td>
+              <td><span class="badge ${cssClass(k)}">${esc(kindLabel(o))}</span></td>
+              <td>
+                <button data-edit="${esc(o.f.id)}" data-key="${o.key}">Edit</button>
+                <button class="danger" data-del="${esc(o.f.id)}">Delete</button>
+              </td>
+            </tr>`; }).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted)">Nothing due this month.</td></tr>`}
+          </tbody>
+        </table>`;
+      $("tableView").querySelectorAll("[data-edit]").forEach((b) =>
+        b.addEventListener("click", () => openModal(state.find((x) => x.id === b.dataset.edit), "", b.dataset.key))
+      );
+      $("tableView").querySelectorAll("[data-del]").forEach((b) =>
+        b.addEventListener("click", () => deleteFiling(b.dataset.del))
+      );
+    }
+
+    function render() {
+      renderFilters();
+      const occs = filteredOccurrences();
+      renderKpis(occs);
+      renderCalendar(occs);
+      renderTable(occs);
+      $("calendarView").classList.toggle("hidden", viewMode !== "calendar");
+      $("tableView").classList.toggle("hidden", viewMode !== "table");
+      $("btnView").textContent = viewMode === "calendar" ? "List View" : "Calendar View";
+    }
+
+    /* ---- Dialog ---- */
+    function syncFormVisibility() {
+      const freq = $("fFreq").value;
+      $("intervalWrap").classList.toggle("hidden", freq !== "custom");
+      $("endWrap").classList.toggle("hidden", freq === "once");
+      $("filedWrap").classList.toggle("hidden", $("fStatus").value !== "Filed");
+      $("fDueDate").previousSibling.textContent = freq === "once" ? "Due Date " : "First Due Date ";
+    }
+    function updateDueHint() {
+      const v = $("fDueDate").value;
+      const adj = v ? adjustDue(v) : v;
+      const hint = $("dueHint");
+      if (v && adj !== v) {
+        hint.textContent = `${fmt(v)} is a ${holMap.has(v) ? "company holiday" : "weekend"} – this due date will show on ${new Date(adj + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" })} ${fmt(adj)}.`;
+        hint.classList.remove("hidden");
+      } else hint.classList.add("hidden");
+    }
+    $("fDueDate").addEventListener("input", updateDueHint);
+    $("fFreq").addEventListener("change", syncFormVisibility);
+    $("fStatus").addEventListener("change", () => {
+      if ($("fStatus").value === "Filed" && !$("fFiledDate").value) $("fFiledDate").value = todayISO();
+      syncFormVisibility();
+    });
+
+    function openModal(item = null, presetDate = "", occKey = "") {
+      const key = item ? (occKey || item.dueDate) : "";
+      const rec = (item && item.occ && item.occ[key]) || {};
+      $("dialogTitle").textContent = item ? "Edit Filing" : "Add Filing";
+      $("filingId").value = item?.id || "";
+      $("fTitle").value = item?.title || "";
+      $("fCategory").value = item?.category || "";
+      $("fFreq").value = item?.frequency || "monthly";
+      $("fInterval").value = item?.interval || 1;
+      $("fDueDate").value = item?.dueDate || presetDate || "2026-12-20";
+      $("fEndDate").value = item?.endDate || "";
+      $("fOwner").value = item?.owner || "";
+      $("fNotes").value = item?.notes || "";
+      $("occKey").value = key;
+      $("fStatus").value = rec.status || "Pending";
+      $("fFiledDate").value = rec.filedDate || "";
+      $("fExtended").value = rec.extendedTo || "";
+      const eff = rec.extendedTo || adjustDue(key);
+      $("occTitle").textContent = item ? `Status for the ${fmt(key)} due date${eff !== key ? ` (shown on ${fmt(eff)})` : ""}` : "Status for the first due date";
+      $("btnDelete").classList.toggle("hidden", !item);
+      syncFormVisibility();
+      updateDueHint();
+      dialog.showModal();
+    }
+
+    function deleteFiling(id) {
+      if (!confirm("Delete this filing and ALL its recurring due dates?")) return;
+      state = state.filter((f) => f.id !== id);
+      saveState();
+      render();
+    }
+
+    $("filingForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = $("filingId").value || crypto.randomUUID();
+      const existing = state.find((f) => f.id === id);
+      const dueDate = $("fDueDate").value;
+      const key = $("occKey").value || dueDate;
+      const status = $("fStatus").value;
+
+      const occ = { ...(existing?.occ || {}) };
+      const rec = { status };
+      if (status === "Filed") rec.filedDate = $("fFiledDate").value || todayISO();
+      if ($("fExtended").value && $("fExtended").value !== key) rec.extendedTo = $("fExtended").value;
+      if (status === "Pending" && !rec.extendedTo) delete occ[key]; else occ[key] = rec;
+
+      const record = {
+        id,
+        title: $("fTitle").value.trim(),
+        category: $("fCategory").value.trim(),
+        frequency: $("fFreq").value,
+        interval: Math.max(1, parseInt($("fInterval").value, 10) || 1),
+        dueDate,
+        endDate: $("fFreq").value === "once" ? "" : $("fEndDate").value,
+        owner: $("fOwner").value.trim(),
+        notes: $("fNotes").value.trim(),
+        occ
+      };
+      const idx = state.findIndex((f) => f.id === id);
+      if (idx >= 0) state[idx] = record; else state.push(record);
+      saveState();
+      dialog.close();
+      render();
+    });
+
+    $("btnDelete").addEventListener("click", () => {
+      const id = $("filingId").value;
+      if (!confirm("Delete this filing and ALL its recurring due dates?")) return;
+      state = state.filter((f) => f.id !== id);
+      saveState();
+      dialog.close();
+      render();
+    });
+    $("btnCancel").addEventListener("click", () => dialog.close());
+    $("btnAdd").addEventListener("click", () => openModal());
+    $("btnView").addEventListener("click", () => { viewMode = viewMode === "calendar" ? "table" : "calendar"; render(); });
+    $("prevMonth").addEventListener("click", () => { current = new Date(current.getFullYear(), current.getMonth() - 1, 1); render(); });
+    $("nextMonth").addEventListener("click", () => { current = new Date(current.getFullYear(), current.getMonth() + 1, 1); render(); });
+    ["searchInput", "categoryFilter", "statusFilter"].forEach((id) => $(id).addEventListener("input", render));
+
+    /* ---- Import / Export ---- */
+    function downloadFile(name, content, mime) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = name;
+      a.click();
+    }
+    $("btnExportJson").addEventListener("click", () => downloadFile("india-statutory-calendar.json", JSON.stringify(state, null, 2), "application/json"));
+
+    // CSV: one row per due date for the viewed month's year (Jan–Dec)
+    $("btnExportCsv").addEventListener("click", () => {
+      const y = current.getFullYear();
+      const cols = ["dueDate", "scheduledDate", "title", "category", "frequency", "owner", "status", "filedDate", "notes"];
+      const rows = [];
+      for (let m = 0; m < 12; m++) occurrencesForMonth(state, y, m).forEach((o) => rows.push({
+        dueDate: o.due, scheduledDate: o.key, title: o.f.title, category: o.f.category, frequency: FREQ_LABEL[o.f.frequency],
+        owner: o.f.owner, status: kindLabel(o), filedDate: o.rec.filedDate, notes: o.f.notes
+      }));
+      const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+      downloadFile(`india-statutory-calendar-${y}.csv`, csv, "text/csv");
+    });
+
+    // ICS: one event per due date (adjusted for weekends/holidays) for 3 years from the viewed year
+    $("btnExportIcs").addEventListener("click", () => {
+      const y = current.getFullYear();
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+      const events = [];
+      for (let yy = y; yy < y + 3; yy++) for (let m = 0; m < 12; m++) occurrencesForMonth(state, yy, m).forEach((o) => {
+        events.push([
+          "BEGIN:VEVENT",
+          `UID:${o.f.id}-${o.key}@india-statutory-calendar`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${o.due.replace(/-/g, "")}`,
+          `SUMMARY:${o.f.title} (${o.f.category})`,
+          `DESCRIPTION:${(o.f.notes || "").replace(/\n/g, " ")}`,
+          "END:VEVENT"
+        ].join("\r\n"));
+      });
+      downloadFile("india-statutory-calendar.ics", `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//India Statutory Calendar//EN\r\n${events.join("\r\n")}\r\nEND:VCALENDAR`, "text/calendar");
+    });
+
+    $("btnImport").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed)) { state = parsed.map(migrate); saveState(); render(); }
+      } catch (_) { alert("Could not read that JSON file."); }
+      e.target.value = "";
+    });
+    $("btnReset").addEventListener("click", () => {
+      if (!confirm("Reset to default sample filings?")) return;
+      state = structuredClone(DEFAULTS);
+      saveState();
+      render();
+    });
+
+    /* ---- Holiday calendar UI ---- */
+    function parseDate(str) {
+      str = String(str || "").trim();
+      let m, y, mo, d;
+      if ((m = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+      else if ((m = str.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/))) { d = +m[1]; mo = +m[2]; y = +m[3]; } // DD-MM-YYYY (India)
+      else return null;
+      const t = new Date(y, mo - 1, d);
+      return t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === d ? toISO(y, mo - 1, d) : null;
+    }
+    function parseHolidayFile(name, text) {
+      const out = []; let skipped = 0;
+      if (name.toLowerCase().endsWith(".json")) {
+        const arr = JSON.parse(text);
+        (Array.isArray(arr) ? arr : []).forEach((r) => {
+          const date = parseDate(typeof r === "string" ? r : r.date);
+          if (date) out.push({ date, name: typeof r === "string" ? "Holiday" : (r.name || r.holiday || r.title || "Holiday") }); else skipped++;
+        });
+      } else {
+        text.split(/\r?\n/).forEach((line) => {
+          if (!line.trim()) return;
+          const m = line.match(/^\s*"?([^",]+)"?\s*(?:,\s*"?(.*?)"?\s*)?$/);
+          const date = m && parseDate(m[1]);
+          if (date) out.push({ date, name: (m[2] || "Holiday").trim() });
+          else if (!/date/i.test(line)) skipped++;          // header row is ignored silently
+        });
+      }
+      return { out, skipped };
+    }
+    function renderHolList() {
+      $("optAdjust").checked = !!settings.adjust;
+      $("holList").innerHTML = holidays.length ? holidays.map((h) => `
+        <div class="hol-row">
+          <span><strong>${fmt(h.date)}</strong> · ${new Date(h.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short" })} · ${esc(h.name)}</span>
+          <button type="button" class="danger" data-hdel="${h.date}">✕</button>
+        </div>`).join("") : `<div class="hol-row" style="color:var(--muted)">No holidays loaded yet. Weekends are still skipped.</div>`;
+      $("holList").querySelectorAll("[data-hdel]").forEach((b) => b.addEventListener("click", () => {
+        holidays = holidays.filter((h) => h.date !== b.dataset.hdel);
+        holidaysChanged();
+      }));
+    }
+    function holidaysChanged() { rebuildHolidays(); saveHolidays(); renderHolList(); render(); }
+
+    $("btnHolidays").addEventListener("click", () => { renderHolList(); $("holidayDialog").showModal(); });
+    $("btnHolClose").addEventListener("click", () => $("holidayDialog").close());
+    $("optAdjust").addEventListener("change", () => { settings.adjust = $("optAdjust").checked; saveSettings(); render(); });
+    $("btnHolAdd").addEventListener("click", () => {
+      const date = $("holDate").value;
+      if (!date) return;
+      holidays = holidays.filter((h) => h.date !== date).concat({ date, name: $("holName").value.trim() || "Holiday" });
+      $("holDate").value = ""; $("holName").value = "";
+      holidaysChanged();
+    });
+    $("btnHolClear").addEventListener("click", () => {
+      if (!holidays.length || !confirm("Remove all company holidays?")) return;
+      holidays = []; holidaysChanged();
+    });
+    $("btnLoadHol").addEventListener("click", () => $("holFile").click());
+    $("holFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const { out, skipped } = parseHolidayFile(file.name, await file.text());
+        if (!out.length) alert("No valid dates found. Use rows like: 2026-12-25,Christmas (or 25-12-2026,Christmas).");
+        else {
+          const dates = new Set(out.map((h) => h.date));
+          holidays = holidays.filter((h) => !dates.has(h.date)).concat(out);   // merge; file wins on same date
+          holidaysChanged();
+          alert(`Loaded ${out.length} holiday(s)${skipped ? `, skipped ${skipped} unreadable row(s)` : ""}.`);
+        }
+      } catch (_) { alert("Could not read that file. Use a CSV (date,name) or a JSON list."); }
+      e.target.value = "";
+    });
+    $("btnHolTemplate").addEventListener("click", () =>
+      downloadFile("company-holidays-template.csv", "date,name\n2026-01-26,Republic Day\n2026-08-15,Independence Day\n2026-10-02,Gandhi Jayanti\n", "text/csv"));
+    $("btnHolExport").addEventListener("click", () =>
+      downloadFile("company-holidays.csv", "date,name\n" + holidays.map((h) => `${h.date},"${h.name.replace(/"/g, '""')}"`).join("\n"), "text/csv"));
+
+    render();
+  </script>
+</body>
+</html>
